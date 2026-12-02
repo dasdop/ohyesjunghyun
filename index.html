@@ -687,36 +687,37 @@
         "상위 교과목 등장 횟수"
       );
     }
-  </script>
-  async function tryLoadBundledCsv() {
-  const fileName = "한국대학교육협의회_대학별학과정보.csv";
-  const encodedUrl = "./" + encodeURIComponent(fileName);
 
-  try {
-    const res = await fetch(encodedUrl);
-    if (!res.ok) return;
+    async function tryLoadBundledCsv() {
+      const fileName = "한국대학교육협의회_대학별학과정보.csv";
+      const encodedUrl = "./" + encodeURIComponent(fileName);
 
-    document.getElementById("status").textContent =
-      "저장소 CSV(약 55MB) 불러오는 중... 잠시만 기다려 주세요.";
+      try {
+        const res = await fetch(encodedUrl);
+        if (!res.ok) return;
 
-    const buf = await res.arrayBuffer();
-    let text = "";
-    try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
-    } catch {
-      text = new TextDecoder("euc-kr").decode(buf);
+        document.getElementById("status").textContent =
+          "저장소 CSV(약 55MB) 불러오는 중... 잠시만 기다려 주세요.";
+
+        const buf = await res.arrayBuffer();
+        let text = "";
+        try {
+          text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+        } catch {
+          text = new TextDecoder("euc-kr").decode(buf);
+        }
+
+        Papa.parse(text, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (parsed) => buildIndex(parsed.data)
+        });
+      } catch (err) {
+        // 저장소에 파일이 없으면 수동 업로드 대기
+      }
     }
 
-    Papa.parse(text, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (parsed) => buildIndex(parsed.data)
-    });
-  } catch (err) {
-    // 저장소에 파일이 없으면 수동 업로드 대기
-  }
-}
-
-tryLoadBundledCsv();
+    tryLoadBundledCsv();
+  </script>
 </body>
 </html>
