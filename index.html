@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대학 학과 커리큘럼 & 관련학과 탐색기</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #34d399;
+      --warn: #fbbf24;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #111827;
+    }
+    header h1 { margin: 0 0 6px; font-size: 20px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input, select, button {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card2);
+      color: var(--text);
+      font-size: 14px;
+    }
+    button {
+      background: var(--accent);
+      color: #06202a;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover { filter: brightness(1.08); }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 14px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 320px; overflow-y: auto; }
+    .chip {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .chip span { color: var(--accent2); margin-left: 4px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: var(--card2); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none; }
+    canvas { max-height: 280px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>대학 학과 커리큘럼 & 관련학과 탐색기</h1>
+    <p>한국대학교육협의회 대학별학과정보 CSV(R열 주요교과목명, U열 관련직업명) 브라우저 분석기</p>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <div class="controls">
+        <div>
+          <label>CSV 파일 업로드 (또는 같은 폴더의 CSV)</label>
+          <input type="file" id="csvFile" accept=".csv" />
+        </div>
+        <div>
+          <label>탐색 모드</label>
+          <select id="mode">
+            <option value="dept">학과 키워드 분석</option>
+            <option value="reverse_course">과목명 역검색 (R열)</option>
+            <option value="reverse_job">관련직업 역검색 (U열)</option>
+          </select>
+        </div>
+        <div>
+          <label id="kwLabel">학과 키워드</label>
+          <input type="text" id="keyword" value="건축" placeholder="예: 건축, 컴퓨터, 경영, BIM" />
+        </div>
+        <div>
+          <label>학교 필터</label>
+          <select id="univFilter"><option value="">전체 학교</option></select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button id="runBtn">분석 실행</button>
+        </div>
+      </div>
+      <div id="status" class="muted" style="margin-top:10px;">
+        같은 폴더에 <code>한국대학교육협의회_대학별학과정보.csv</code>가 있으면 자동 로드되며, 없으면 위에서 CSV를 선택해 주세요.
+      </div>
+    </div>
+
+    <div id="deptView" class="hidden">
+      <div class="stats" id="statsBox"></div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">1. 과목 성격별 분리</h3>
+        <div class="grid-3">
+          <div>
+            <h4>전공·핵심/이론/설계 <span id="cntMajor" class="muted"></span></h4>
+            <div id="listMajor" class="chips"></div>
+          </div>
+          <div>
+            <h4>실습·캡스톤·현장 <span id="cntPrac" class="muted"></span></h4>
+            <div id="listPrac" class="chips"></div>
+          </div>
+          <div>
+            <h4>기초·교양/기타 <span id="cntGen" class="muted"></span></h4>
+            <div id="listGen" class="chips"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3 style="margin-top:0;">2. 과목 겹치는 관련학과 Top 10</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>관련학과</th><th>겹치는 과목수</th><th>유사도</th><th>겹치는 과목 예시</th></tr>
+              </thead>
+              <tbody id="relBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">3. 연결된 관련직업 Top 15</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>관련직업명</th><th>연결 횟수</th></tr>
+              </thead>
+              <tbody id="jobBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin-top:0;">4. 시각화 (과목 성격 · 설계/실무 성향 · 수업연한 · 학과상태)</h3>
+        <div class="grid-2">
+          <div><canvas id="chartCat"></canvas></div>
+          <div><canvas id="chartOri"></canvas></div>
+          <div><canvas id="chartDur"></canvas></div>
+          <div><canvas id="chartStatus"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="revView" class="panel hidden">
+      <h3 style="margin-top:0;" id="revTitle">역검색 결과</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>학과명</th><th>매칭 행수</th></tr>
+          </thead>
+          <tbody id="revBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rows = [];
+    let deptCourseSets = {};
+    let charts = {};
+
+    const splitPlus = (txt) => (txt || "").split("+").map(s => s.trim()).filter(Boolean);
+
+    const categorize = (course) => {
+      if (["실습","캡스톤","현장","인턴","워크숍","스튜디오","작품","임상"].some(k => course.includes(k))) return "prac";
+      if (["교양","영어","토익","글쓰기","취업","진로","상담","창업","독서","윤리","인문"].some(k => course.includes(k))) return "gen";
+      return "major";
+    };
+
+    const getR = (r) => r["주요교과목명"] ?? Object.values(r)[17] ?? "";
+    const getU = (r) => r["관련직업명"] ?? Object.values(r)[20] ?? "";
+
+    function initData(data, label) {
+      rows = data.filter(r => (r["학과명"] || "").trim() !== "");
+      deptCourseSets = {};
+      const univSet = new Set();
+
+      for (const r of rows) {
+        const dept = (r["학과명"] || "").trim();
+        const univ = (r["학교명"] || "").trim();
+        if (univ) univSet.add(univ);
+        if (!deptCourseSets[dept]) deptCourseSets[dept] = new Set();
+        for (const c of splitPlus(getR(r))) deptCourseSets[dept].add(c);
+      }
+
+      const sel = document.getElementById("univFilter");
+      sel.innerHTML = '<option value="">전체 학교</option>' + [...univSet].sort().map(u => `<option value="${u}">${u}</option>`).join("");
+      document.getElementById("status").textContent = `${label} 완료: 유효 학과 행 ${rows.length.toLocaleString()}건 / 고유 학과명 ${Object.keys(deptCourseSets).length.toLocaleString()}개`;
+      runAnalysis();
+    }
+
+    document.getElementById("csvFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      Papa.parse(file, {
+        header: true,
+        skipEmptyLines: true,
+        complete: (res) => initData(res.data, `'${file.name}' 로드`)
+      });
+    });
+
+    // 같은 폴더에 CSV가 있을 때 자동 시도
+    fetch("한국대학교육협의회_대학별학과정보.csv")
+      .then(res => res.ok ? res.text() : Promise.reject())
+      .then(txt => {
+        const parsed = Papa.parse(txt, { header: true, skipEmptyLines: true });
+        initData(parsed.data, "자동 CSV 로드");
+      })
+      .catch(() => {});
+
+    document.getElementById("mode").addEventListener("change", (e) => {
+      const m = e.target.value;
+      document.getElementById("kwLabel").textContent =
+        m === "dept" ? "학과 키워드" : m === "reverse_course" ? "과목 키워드 (예: BIM, 캐드)" : "직업 키워드 (예: 건축사)";
+    });
+
+    document.getElementById("runBtn").addEventListener("click", runAnalysis);
+    document.getElementById("keyword").addEventListener("keydown", (e) => { if (e.key === "Enter") runAnalysis(); });
+
+    function renderChart(id, type, labels, data, labelTitle) {
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id).getContext("2d");
+      charts[id] = new Chart(ctx, {
+        type,
+        data: {
+          labels,
+          datasets: [{ label: labelTitle, data, backgroundColor: ["#38bdf8","#34d399","#fbbf24","#a78bfa","#f87171","#fb923c"] }]
+        },
+        options: { responsive: true, plugins: { legend: { display: type === "pie" } } }
+      });
+    }
+
+    function runAnalysis() {
+      if (!rows.length) return;
+      const mode = document.getElementById("mode").value;
+      const kw = document.getElementById("keyword").value.trim().toLowerCase();
+      const univ = document.getElementById("univFilter").value;
+      if (!kw) return;
+
+      const base = univ ? rows.filter(r => (r["학교명"] || "").trim() === univ) : rows;
+
+      if (mode !== "dept") {
+        document.getElementById("deptView").classList.add("hidden");
+        document.getElementById("revView").classList.remove("hidden");
+        const matched = base.filter(r => (mode === "reverse_course" ? getR(r) : getU(r)).toLowerCase().includes(kw));
+        const counts = {};
+        for (const r of matched) {
+          const d = (r["학과명"] || "").trim();
+          counts[d] = (counts[d] || 0) + 1;
+        }
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 25);
+        document.getElementById("revTitle").textContent = `'${kw}' 역검색 결과 (총 ${matched.length.toLocaleString()}건 / 상위 ${sorted.length}개 학과)`;
+        document.getElementById("revBody").innerHTML = sorted.length
+          ? sorted.map(([d, c]) => `<tr><td>${d}</td><td>${c}</td></tr>`).join("")
+          : `<tr><td colspan="2">일치하는 학과가 없습니다.</td></tr>`;
+        return;
+      }
+
+      document.getElementById("revView").classList.add("hidden");
+      document.getElementById("deptView").classList.remove("hidden");
+
+      const sub = base.filter(r => (r["학과명"] || "").toLowerCase().includes(kw));
+      const matchedDepts = [...new Set(sub.map(r => (r["학과명"] || "").trim()))];
+
+      const courseCnt = {};
+      const jobCnt = {};
+      const durCnt = {};
+      const statusCnt = {};
+      let admitSum = 0;
+
+      for (const r of sub) {
+        for (const c of splitPlus(getR(r))) courseCnt[c] = (courseCnt[c] || 0) + 1;
+        for (const j of splitPlus(getU(r))) jobCnt[j] = (jobCnt[j] || 0) + 1;
+        const dur = (r["수업연한"] || "").trim() || "미상";
+        durCnt[dur] = (durCnt[dur] || 0) + 1;
+        const st = (r["학과상태명"] || "").trim() || "미상";
+        statusCnt[st] = (statusCnt[st] || 0) + 1;
+        admitSum += Number(String(r["입학정원수"] || "0").replace(/,/g, "")) || 0;
+      }
+
+      const groups = { major: [], prac: [], gen: [] };
+      for (const [c, cnt] of Object.entries(courseCnt).sort((a, b) => b[1] - a[1])) {
+        groups[categorize(c)].push([c, cnt]);
+      }
+
+      const renderChips = (elId, cntId, arr) => {
+        document.getElementById(cntId).textContent = `(${arr.length.toLocaleString()}개)`;
+        document.getElementById(elId).innerHTML = arr.slice(0, 80)
+          .map(([c, n]) => `<div class="chip">${c}<span>${n}</span></div>`).join("") || `<span class="muted">해당 과목 없음</span>`;
+      };
+      renderChips("listMajor", "cntMajor", groups.major);
+      renderChips("listPrac", "cntPrac", groups.prac);
+      renderChips("listGen", "cntGen", groups.gen);
+
+      // 관련학과 계산
+      const targetCourses = new Set();
+      for (const d of matchedDepts) {
+        if (deptCourseSets[d]) for (const c of deptCourseSets[d]) targetCourses.add(c);
+      }
+      const relList = [];
+      for (const [d, cset] of Object.entries(deptCourseSets)) {
+        if (matchedDepts.includes(d)) continue;
+        const common = [...targetCourses].filter(c => cset.has(c)).sort();
+        if (common.length) {
+          const unionSize = new Set([...targetCourses, ...cset]).size;
+          relList.push({ dept: d, cnt: common.length, sim: (common.length / unionSize).toFixed(3), ex: common.slice(0, 5).join(", ") });
+        }
+      }
+      relList.sort((a, b) => b.cnt - a.cnt || b.sim - a.sim);
+      document.getElementById("relBody").innerHTML = relList.slice(0, 10)
+        .map(x => `<tr><td>${x.dept}</td><td>${x.cnt}</td><td>${x.sim}</td><td class="muted">${x.ex}</td></tr>`).join("")
+        || `<tr><td colspan="4">겹치는 학과 없음</td></tr>`;
+
+      const topJobs = Object.entries(jobCnt).sort((a, b) => b[1] - a[1]).slice(0, 15);
+      document.getElementById("jobBody").innerHTML = topJobs
+        .map(([j, n]) => `<tr><td>${j}</td><td>${n}</td></tr>`).join("")
+        || `<tr><td colspan="2">관련직업 데이터 없음</td></tr>`;
+
+      document.getElementById("statsBox").innerHTML = `
+        <div class="stat"><div class="k">매칭 학과명</div><div class="v">${matchedDepts.length.toLocaleString()}개</div></div>
+        <div class="stat"><div class="k">고유 교과목</div><div class="v">${Object.keys(courseCnt).length.toLocaleString()}개</div></div>
+        <div class="stat"><div class="k">연결 관련직업</div><div class="v">${Object.keys(jobCnt).length.toLocaleString()}개</div></div>
+        <div class="stat"><div class="k">입학정원 합계</div><div class="v">${admitSum.toLocaleString()}명</div></div>
+      `;
+
+      renderChart("chartCat", "bar", ["전공·핵심/이론/설계", "실습·캡스톤·현장", "기초·교양/기타"],
+        [groups.major.length, groups.prac.length, groups.gen.length], "고유 과목 수");
+
+      const designKw = ["설계","스튜디오","캐드","CAD","BIM","드로잉","모델링","디자인","계획"];
+      const engKw = ["구조","시공","법규","설비","재료","역학","안전","적산","현장"];
+      let dScore = 0, eScore = 0;
+      for (const [c, n] of Object.entries(courseCnt)) {
+        if (designKw.some(k => c.includes(k))) dScore += n;
+        if (engKw.some(k => c.includes(k))) eScore += n;
+      }
+      renderChart("chartOri", "bar", ["설계·도구 성향", "이론·시공·실무 성향"], [dScore, eScore], "키워드 등장 합계");
+
+      const topDur = Object.entries(durCnt).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      renderChart("chartDur", "bar", topDur.map(x => x[0]), topDur.map(x => x[1]), "행 수");
+
+      const stEntries = Object.entries(statusCnt).sort((a, b) => b[1] - a[1]);
+      renderChart("chartStatus", "pie", stEntries.map(x => x[0]), stEntries.map(x => x[1]), "학과 상태");
+    }
+  </script>
+</body>
+</html>
