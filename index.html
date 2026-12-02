@@ -8,14 +8,15 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f5f7fa;
-      --surface: #ffffff;
-      --surface-alt: #f0f3f7;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #d1d5db;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #34d399;
+      --warn: #fbbf24;
+      --border: #334155;
     }
     * { box-sizing: border-box; }
     body {
@@ -26,698 +27,382 @@
       line-height: 1.5;
     }
     header {
-      background: var(--surface);
+      padding: 20px 24px;
       border-bottom: 1px solid var(--border);
-      padding: 18px 24px;
+      background: #111827;
     }
-    header h1 {
-      margin: 0 0 4px;
-      font-size: 19px;
-      font-weight: 700;
-    }
-    header p {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .container {
-      max-width: 1260px;
-      margin: 0 auto;
-      padding: 20px 24px 60px;
-    }
-    .card {
-      background: var(--surface);
+    header h1 { margin: 0 0 6px; font-size: 20px; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 20px 24px 60px; }
+    .panel {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 16px;
       margin-bottom: 16px;
     }
-    .card h2, .card h3 {
-      margin: 0 0 12px;
-      font-size: 15px;
-      font-weight: 700;
-    }
     .controls {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
       align-items: end;
     }
-    label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     input, select, button {
       width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
+      padding: 9px 11px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--surface);
+      background: var(--card2);
       color: var(--text);
       font-size: 14px;
     }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
     button {
       background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-      font-weight: 600;
+      color: #06202a;
+      font-weight: 700;
       cursor: pointer;
+      border: none;
     }
-    button:hover {
-      background: #1d4ed8;
-    }
-    .status {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .metrics {
+    button:hover { filter: brightness(1.08); }
+    .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
-    .metric {
-      background: var(--surface);
+    .stat {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 14px;
     }
-    .metric .label {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .metric .value {
-      font-size: 20px;
-      font-weight: 700;
-      margin-top: 4px;
-      color: var(--text);
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
     }
     .grid-2 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-      gap: 16px;
+      gap: 14px;
     }
-    .cluster-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-    }
-    .cluster-box {
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 320px; overflow-y: auto; }
+    .chip {
+      background: var(--card2);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px;
-      background: var(--surface-alt);
-    }
-    .cluster-title {
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .cluster-stem {
-      color: var(--accent);
-    }
-    .cluster-count {
-      color: var(--muted);
-      font-weight: 500;
-    }
-    .tag-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      max-height: 150px;
-      overflow-y: auto;
-    }
-    .tag {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 2px 7px;
+      padding: 4px 9px;
+      border-radius: 999px;
       font-size: 12px;
     }
-    .tag em {
-      font-style: normal;
-      color: var(--muted);
-      margin-left: 3px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-    th {
-      background: var(--surface-alt);
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .muted {
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .hidden {
-      display: none;
-    }
-    canvas {
-      max-height: 260px;
-    }
+    .chip span { color: var(--accent2); margin-left: 4px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: var(--card2); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none; }
+    canvas { max-height: 280px; }
   </style>
 </head>
 <body>
   <header>
     <h1>대학 학과 커리큘럼 & 관련학과 탐색기</h1>
-    <p>한국대학교육협의회 대학별학과정보 CSV 기반 전체 학과 탐색 및 형태소 유사 과목 클러스터링</p>
+    <p>한국대학교육협의회 대학별학과정보 CSV(R열 주요교과목명, U열 관련직업명) 브라우저 분석기</p>
   </header>
 
   <div class="container">
-    <div class="card">
+    <div class="panel">
       <div class="controls">
         <div>
-          <label for="csvFile">CSV 파일 선택</label>
+          <label>CSV 파일 업로드 (또는 같은 폴더의 CSV)</label>
           <input type="file" id="csvFile" accept=".csv" />
         </div>
         <div>
-          <label for="mode">탐색 모드</label>
+          <label>탐색 모드</label>
           <select id="mode">
-            <option value="dept">학과 탐색 (전체 또는 키워드)</option>
+            <option value="dept">학과 키워드 분석</option>
             <option value="reverse_course">과목명 역검색 (R열)</option>
             <option value="reverse_job">관련직업 역검색 (U열)</option>
           </select>
         </div>
         <div>
-          <label id="kwLabel" for="keyword">학과 키워드 (비워두면 전체)</label>
-          <input type="text" id="keyword" value="" placeholder="전체 학과 (예: 컴퓨터, 경영, 건축, 간호)" />
+          <label id="kwLabel">학과 키워드</label>
+          <input type="text" id="keyword" value="건축" placeholder="예: 건축, 컴퓨터, 경영, BIM" />
         </div>
         <div>
-          <label for="univFilter">학교 필터</label>
+          <label>학교 필터</label>
           <select id="univFilter"><option value="">전체 학교</option></select>
         </div>
         <div>
           <label>&nbsp;</label>
-          <button id="runBtn" type="button">조회 실행</button>
+          <button id="runBtn">분석 실행</button>
         </div>
       </div>
-      <div id="status" class="status">
-        CSV 파일을 선택해 주세요. 비워둔 상태에서 조회하면 전체 학과 데이터를 기준으로 분석합니다.
+      <div id="status" class="muted" style="margin-top:10px;">
+        같은 폴더에 <code>한국대학교육협의회_대학별학과정보.csv</code>가 있으면 자동 로드되며, 없으면 위에서 CSV를 선택해 주세요.
       </div>
     </div>
 
-    <div id="deptSection" class="hidden">
-      <div class="metrics" id="metricsBox"></div>
+    <div id="deptView" class="hidden">
+      <div class="stats" id="statsBox"></div>
 
-      <div class="card">
-        <h2>1. 형태소(핵심 어근·접미사) 기반 유사 과목 클러스터</h2>
-        <div class="muted" style="margin-bottom:12px;">
-          과목명에서 괄호·숫자·로마자·조사를 정리한 뒤 공통 형태소(어근/접미사)를 기준으로 비슷한 과목끼리 묶은 결과입니다.
+      <div class="panel">
+        <h3 style="margin-top:0;">1. 과목 성격별 분리</h3>
+        <div class="grid-3">
+          <div>
+            <h4>전공·핵심/이론/설계 <span id="cntMajor" class="muted"></span></h4>
+            <div id="listMajor" class="chips"></div>
+          </div>
+          <div>
+            <h4>실습·캡스톤·현장 <span id="cntPrac" class="muted"></span></h4>
+            <div id="listPrac" class="chips"></div>
+          </div>
+          <div>
+            <h4>기초·교양/기타 <span id="cntGen" class="muted"></span></h4>
+            <div id="listGen" class="chips"></div>
+          </div>
         </div>
-        <div id="clusterBox" class="cluster-grid"></div>
       </div>
 
       <div class="grid-2">
-        <div class="card">
-          <h2>2. 과목 겹치는 관련학과 Top 10</h2>
+        <div class="panel">
+          <h3 style="margin-top:0;">2. 과목 겹치는 관련학과 Top 10</h3>
           <div style="overflow-x:auto;">
             <table>
               <thead>
-                <tr>
-                  <th>관련학과</th>
-                  <th>겹치는 과목수</th>
-                  <th>유사도</th>
-                  <th>겹치는 과목 예시</th>
-                </tr>
+                <tr><th>관련학과</th><th>겹치는 과목수</th><th>유사도</th><th>겹치는 과목 예시</th></tr>
               </thead>
-              <tbody id="relTableBody"></tbody>
+              <tbody id="relBody"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="card">
-          <h2>3. 연결된 관련직업 Top 15</h2>
+        <div class="panel">
+          <h3 style="margin-top:0;">3. 연결된 관련직업 Top 15</h3>
           <div style="overflow-x:auto;">
             <table>
               <thead>
-                <tr>
-                  <th>관련직업명</th>
-                  <th>연결 횟수</th>
-                </tr>
+                <tr><th>관련직업명</th><th>연결 횟수</th></tr>
               </thead>
-              <tbody id="jobTableBody"></tbody>
+              <tbody id="jobBody"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>4. 커리큘럼 및 학과 지표 시각화</h2>
+      <div class="panel">
+        <h3 style="margin-top:0;">4. 시각화 (과목 성격 · 설계/실무 성향 · 수업연한 · 학과상태)</h3>
         <div class="grid-2">
-          <div><canvas id="chartClusters"></canvas></div>
+          <div><canvas id="chartCat"></canvas></div>
+          <div><canvas id="chartOri"></canvas></div>
           <div><canvas id="chartDur"></canvas></div>
           <div><canvas id="chartStatus"></canvas></div>
-          <div><canvas id="chartTopCourses"></canvas></div>
         </div>
       </div>
     </div>
 
-    <div id="reverseSection" class="card hidden">
-      <h2 id="reverseTitle">역검색 결과</h2>
+    <div id="revView" class="panel hidden">
+      <h3 style="margin-top:0;" id="revTitle">역검색 결과</h3>
       <div style="overflow-x:auto;">
         <table>
           <thead>
-            <tr>
-              <th>학과명</th>
-              <th>매칭 행수</th>
-            </tr>
+            <tr><th>학과명</th><th>매칭 행수</th></tr>
           </thead>
-          <tbody id="reverseTableBody"></tbody>
+          <tbody id="revBody"></tbody>
         </table>
       </div>
     </div>
   </div>
 
   <script>
-    let parsedRows = [];
+    let rows = [];
     let deptCourseSets = {};
     let charts = {};
 
-    const STOPWORDS = new Set([
-      "및", "과", "와", "의", "에", "에서", "으로", "로", "를", "을", "이", "가",
-      "은", "는", "도", "만", "한", "화", "기초", "심화", "개론", "이해", "응용",
-      "연구", "세미나", "특론", "입문", "실무", "종합", "프로젝트", "1", "2", "3", "4",
-      "i", "ii", "iii", "iv"
-    ]);
+    const splitPlus = (txt) => (txt || "").split("+").map(s => s.trim()).filter(Boolean);
 
-    const KOREAN_ENDINGS = [
-      "으로부터", "로부터", "에서의", "에서의", "에게는", "한테는", "께서",
-      "에게", "한테", "에서", "으로", "부터", "까지", "마다", "조차", "마저",
-      "은", "는", "이", "가", "을", "를", "의", "에", "와", "과", "도", "만"
-    ];
+    const categorize = (course) => {
+      if (["실습","캡스톤","현장","인턴","워크숍","스튜디오","작품","임상"].some(k => course.includes(k))) return "prac";
+      if (["교양","영어","토익","글쓰기","취업","진로","상담","창업","독서","윤리","인문"].some(k => course.includes(k))) return "gen";
+      return "major";
+    };
 
-    function splitPlus(text) {
-      if (!text) return [];
-      return String(text).split("+").map(s => s.trim()).filter(Boolean);
-    }
+    const getR = (r) => r["주요교과목명"] ?? Object.values(r)[17] ?? "";
+    const getU = (r) => r["관련직업명"] ?? Object.values(r)[20] ?? "";
 
-    // 과목명에서 괄호·숫자·로마자·조사를 제거해 형태소(핵심 토큰) 추출
-    function extractMorphemes(courseName) {
-      const cleaned = String(courseName)
-        .replace(/\([^)]*\)/g, " ")
-        .replace(/\[[^\]]*\]/g, " ")
-        .replace(/[0-9]+/g, " ")
-        .replace(/[^가-힣a-zA-Z\s]/g, " ")
-        .trim()
-        .toLowerCase();
-
-      const rawTokens = cleaned.split(/\s+/).filter(Boolean);
-      const stems = [];
-
-      for (let tok of rawTokens) {
-        if (/^[ivx]+$/i.test(tok)) continue;
-        if (/^[가-힣]{2,}$/.test(tok)) {
-          for (const end of KOREAN_ENDINGS) {
-            if (tok.length > end.length + 1 && tok.endsWith(end)) {
-              tok = tok.slice(0, -end.length);
-              break;
-            }
-          }
-        }
-        if (tok.length >= 2 && !STOPWORDS.has(tok)) {
-          stems.push(tok);
-        }
-      }
-      return stems;
-    }
-
-    // 형태소(토큰) 기준 유사 과목 클러스터 생성
-    function buildMorphemeClusters(courseEntries, maxClusters = 9) {
-      const stemToCourses = new Map();
-
-      for (const [course, count] of courseEntries) {
-        const stems = extractMorphemes(course);
-        const uniqueStems = [...new Set(stems)];
-        for (const st of uniqueStems) {
-          if (!stemToCourses.has(st)) stemToCourses.set(st, []);
-          stemToCourses.get(st).push({ course, count });
-        }
-      }
-
-      // 2개 이상의 과목에 등장하는 핵심 형태소를 우선순위로 정렬
-      const candidates = [...stemToCourses.entries()]
-        .filter(([, list]) => list.length >= 2)
-        .map(([stem, list]) => {
-          const totalFreq = list.reduce((acc, item) => acc + item.count, 0);
-          return { stem, list, totalFreq };
-        })
-        .sort((a, b) => b.list.length - a.list.length || b.totalFreq - a.totalFreq);
-
-      const usedCourses = new Set();
-      const clusters = [];
-
-      for (const cand of candidates) {
-        const fresh = cand.list.filter(item => !usedCourses.has(item.course));
-        if (fresh.length >= 2) {
-          fresh.forEach(item => usedCourses.add(item.course));
-          clusters.push({
-            stem: cand.stem,
-            items: fresh.sort((a, b) => b.count - a.count),
-            totalFreq: fresh.reduce((s, x) => s + x.count, 0)
-          });
-          if (clusters.length >= maxClusters) break;
-        }
-      }
-
-      const leftover = courseEntries
-        .filter(([course]) => !usedCourses.has(course))
-        .map(([course, count]) => ({ course, count }));
-
-      if (leftover.length > 0) {
-        clusters.push({
-          stem: "기타 개별 과목",
-          items: leftover,
-          totalFreq: leftover.reduce((s, x) => s + x.count, 0)
-        });
-      }
-
-      return clusters;
-    }
-
-    function buildIndex(rawData) {
-      const t0 = performance.now();
-      const tempDeptMap = {};
+    function initData(data, label) {
+      rows = data.filter(r => (r["학과명"] || "").trim() !== "");
+      deptCourseSets = {};
       const univSet = new Set();
-      const rows = [];
 
-      for (let i = 0; i < rawData.length; i++) {
-        const r = rawData[i];
-        const vals = Object.values(r);
-        const dept = (r["학과명"] ?? vals[11] ?? "").toString().trim();
-        if (!dept) continue;
-
-        const univ = (r["학교명"] ?? vals[5] ?? "").toString().trim();
-        const rText = (r["주요교과목명"] ?? vals[17] ?? "").toString().trim();
-        const uText = (r["관련직업명"] ?? vals[20] ?? "").toString().trim();
-        const dur = (r["수업연한"] ?? vals[7] ?? "").toString().trim() || "미상";
-        const status = (r["학과상태명"] ?? vals[10] ?? "").toString().trim() || "미상";
-        const admitRaw = (r["입학정원수"] ?? vals[18] ?? "0").toString().replace(/,/g, "").trim();
-        const admit = Number(admitRaw) || 0;
-
-        const courses = splitPlus(rText);
-        const jobs = splitPlus(uText);
-
+      for (const r of rows) {
+        const dept = (r["학과명"] || "").trim();
+        const univ = (r["학교명"] || "").trim();
         if (univ) univSet.add(univ);
-        if (!tempDeptMap[dept]) tempDeptMap[dept] = new Set();
-        for (const c of courses) tempDeptMap[dept].add(c);
-
-        rows.push({
-          dept,
-          deptLower: dept.toLowerCase(),
-          univ,
-          rLower: rText.toLowerCase(),
-          uLower: uText.toLowerCase(),
-          dur,
-          status,
-          admit,
-          courses,
-          jobs
-        });
+        if (!deptCourseSets[dept]) deptCourseSets[dept] = new Set();
+        for (const c of splitPlus(getR(r))) deptCourseSets[dept].add(c);
       }
 
-      parsedRows = rows;
-      deptCourseSets = tempDeptMap;
-
-      const univSelect = document.getElementById("univFilter");
-      univSelect.innerHTML = '<option value="">전체 학교</option>' +
-        [...univSet].sort().map(u => `<option value="${u}">${u}</option>`).join("");
-
-      const elapsed = Math.round(performance.now() - t0);
-      document.getElementById("status").textContent =
-        `데이터 로드 완료 (${elapsed}ms) — 전체 유효 학과 행 ${parsedRows.length.toLocaleString()}건 / 고유 학과 ${Object.keys(deptCourseSets).length.toLocaleString()}개`;
-
+      const sel = document.getElementById("univFilter");
+      sel.innerHTML = '<option value="">전체 학교</option>' + [...univSet].sort().map(u => `<option value="${u}">${u}</option>`).join("");
+      document.getElementById("status").textContent = `${label} 완료: 유효 학과 행 ${rows.length.toLocaleString()}건 / 고유 학과명 ${Object.keys(deptCourseSets).length.toLocaleString()}개`;
       runAnalysis();
     }
 
     document.getElementById("csvFile").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      document.getElementById("status").textContent = `'${file.name}' 불러오는 중...`;
       Papa.parse(file, {
         header: true,
         skipEmptyLines: true,
-        complete: (res) => buildIndex(res.data)
+        complete: (res) => initData(res.data, `'${file.name}' 로드`)
       });
     });
 
+    // 같은 폴더에 CSV가 있을 때 자동 시도
+    fetch("한국대학교육협의회_대학별학과정보.csv")
+      .then(res => res.ok ? res.text() : Promise.reject())
+      .then(txt => {
+        const parsed = Papa.parse(txt, { header: true, skipEmptyLines: true });
+        initData(parsed.data, "자동 CSV 로드");
+      })
+      .catch(() => {});
+
     document.getElementById("mode").addEventListener("change", (e) => {
       const m = e.target.value;
-      const kwLabel = document.getElementById("kwLabel");
-      const kwInput = document.getElementById("keyword");
-      if (m === "dept") {
-        kwLabel.textContent = "학과 키워드 (비워두면 전체)";
-        kwInput.placeholder = "전체 학과 (예: 컴퓨터, 경영, 건축, 간호)";
-      } else if (m === "reverse_course") {
-        kwLabel.textContent = "과목 키워드";
-        kwInput.placeholder = "예: 데이터, 설계, 회계, 간호";
-      } else {
-        kwLabel.textContent = "관련직업 키워드";
-        kwInput.placeholder = "예: 개발자, 디자이너, 상담사, 회계사";
-      }
+      document.getElementById("kwLabel").textContent =
+        m === "dept" ? "학과 키워드" : m === "reverse_course" ? "과목 키워드 (예: BIM, 캐드)" : "직업 키워드 (예: 건축사)";
     });
 
     document.getElementById("runBtn").addEventListener("click", runAnalysis);
-    document.getElementById("keyword").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runAnalysis();
-    });
-    document.getElementById("univFilter").addEventListener("change", runAnalysis);
+    document.getElementById("keyword").addEventListener("keydown", (e) => { if (e.key === "Enter") runAnalysis(); });
 
-    function drawChart(id, type, labels, values, seriesLabel) {
+    function renderChart(id, type, labels, data, labelTitle) {
       if (charts[id]) charts[id].destroy();
       const ctx = document.getElementById(id).getContext("2d");
       charts[id] = new Chart(ctx, {
         type,
         data: {
           labels,
-          datasets: [{
-            label: seriesLabel,
-            data: values,
-            backgroundColor: [
-              "#2563eb", "#0ea5e9", "#10b981", "#f59e0b",
-              "#8b5cf6", "#ec4899", "#64748b", "#14b8a6"
-            ]
-          }]
+          datasets: [{ label: labelTitle, data, backgroundColor: ["#38bdf8","#34d399","#fbbf24","#a78bfa","#f87171","#fb923c"] }]
         },
-        options: {
-          responsive: true,
-          animation: false,
-          plugins: {
-            legend: { display: type === "pie" }
-          }
-        }
+        options: { responsive: true, plugins: { legend: { display: type === "pie" } } }
       });
     }
 
     function runAnalysis() {
-      if (!parsedRows.length) return;
-
+      if (!rows.length) return;
       const mode = document.getElementById("mode").value;
-      const rawKw = document.getElementById("keyword").value.trim();
-      const kw = rawKw.toLowerCase();
+      const kw = document.getElementById("keyword").value.trim().toLowerCase();
       const univ = document.getElementById("univFilter").value;
+      if (!kw) return;
 
-      const base = univ ? parsedRows.filter(r => r.univ === univ) : parsedRows;
+      const base = univ ? rows.filter(r => (r["학교명"] || "").trim() === univ) : rows;
 
       if (mode !== "dept") {
-        if (!kw) {
-          document.getElementById("status").textContent = "역검색할 키워드를 입력해 주세요.";
-          return;
-        }
-        document.getElementById("deptSection").classList.add("hidden");
-        document.getElementById("reverseSection").classList.remove("hidden");
-
-        const matched = base.filter(r => (mode === "reverse_course" ? r.rLower : r.uLower).includes(kw));
+        document.getElementById("deptView").classList.add("hidden");
+        document.getElementById("revView").classList.remove("hidden");
+        const matched = base.filter(r => (mode === "reverse_course" ? getR(r) : getU(r)).toLowerCase().includes(kw));
         const counts = {};
         for (const r of matched) {
-          counts[r.dept] = (counts[r.dept] || 0) + 1;
+          const d = (r["학과명"] || "").trim();
+          counts[d] = (counts[d] || 0) + 1;
         }
         const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 25);
-
-        document.getElementById("reverseTitle").textContent =
-          `'${rawKw}' 역검색 결과 — 총 ${matched.length.toLocaleString()}건 / 상위 ${sorted.length}개 학과`;
-        document.getElementById("reverseTableBody").innerHTML = sorted.length
-          ? sorted.map(([dept, cnt]) => `<tr><td>${dept}</td><td>${cnt.toLocaleString()}</td></tr>`).join("")
+        document.getElementById("revTitle").textContent = `'${kw}' 역검색 결과 (총 ${matched.length.toLocaleString()}건 / 상위 ${sorted.length}개 학과)`;
+        document.getElementById("revBody").innerHTML = sorted.length
+          ? sorted.map(([d, c]) => `<tr><td>${d}</td><td>${c}</td></tr>`).join("")
           : `<tr><td colspan="2">일치하는 학과가 없습니다.</td></tr>`;
         return;
       }
 
-      document.getElementById("reverseSection").classList.add("hidden");
-      document.getElementById("deptSection").classList.remove("hidden");
+      document.getElementById("revView").classList.add("hidden");
+      document.getElementById("deptView").classList.remove("hidden");
 
-      const sub = kw ? base.filter(r => r.deptLower.includes(kw)) : base;
-      const matchedDepts = [...new Set(sub.map(r => r.dept))];
+      const sub = base.filter(r => (r["학과명"] || "").toLowerCase().includes(kw));
+      const matchedDepts = [...new Set(sub.map(r => (r["학과명"] || "").trim()))];
 
-      const courseMap = new Map();
-      const jobMap = new Map();
-      const durMap = new Map();
-      const statusMap = new Map();
+      const courseCnt = {};
+      const jobCnt = {};
+      const durCnt = {};
+      const statusCnt = {};
       let admitSum = 0;
 
       for (const r of sub) {
-        for (const c of r.courses) courseMap.set(c, (courseMap.get(c) || 0) + 1);
-        for (const j of r.jobs) jobMap.set(j, (jobMap.get(j) || 0) + 1);
-        durMap.set(r.dur, (durMap.get(r.dur) || 0) + 1);
-        statusMap.set(r.status, (statusMap.get(r.status) || 0) + 1);
-        admitSum += r.admit;
+        for (const c of splitPlus(getR(r))) courseCnt[c] = (courseCnt[c] || 0) + 1;
+        for (const j of splitPlus(getU(r))) jobCnt[j] = (jobCnt[j] || 0) + 1;
+        const dur = (r["수업연한"] || "").trim() || "미상";
+        durCnt[dur] = (durCnt[dur] || 0) + 1;
+        const st = (r["학과상태명"] || "").trim() || "미상";
+        statusCnt[st] = (statusCnt[st] || 0) + 1;
+        admitSum += Number(String(r["입학정원수"] || "0").replace(/,/g, "")) || 0;
       }
 
-      const sortedCourses = [...courseMap.entries()].sort((a, b) => b[1] - a[1]);
-      const clusters = buildMorphemeClusters(sortedCourses, 9);
+      const groups = { major: [], prac: [], gen: [] };
+      for (const [c, cnt] of Object.entries(courseCnt).sort((a, b) => b[1] - a[1])) {
+        groups[categorize(c)].push([c, cnt]);
+      }
 
-      document.getElementById("clusterBox").innerHTML = clusters.length
-        ? clusters.map(cl => `
-            <div class="cluster-box">
-              <div class="cluster-title">
-                <span class="cluster-stem"># ${cl.stem}</span>
-                <span class="cluster-count">${cl.items.length.toLocaleString()}개 과목</span>
-              </div>
-              <div class="tag-list">
-                ${cl.items.slice(0, 40).map(item =>
-                  `<span class="tag">${item.course}<em>${item.count}</em></span>`
-                ).join("")}
-              </div>
-            </div>
-          `).join("")
-        : `<div class="muted">교과목 데이터가 없습니다.</div>`;
+      const renderChips = (elId, cntId, arr) => {
+        document.getElementById(cntId).textContent = `(${arr.length.toLocaleString()}개)`;
+        document.getElementById(elId).innerHTML = arr.slice(0, 80)
+          .map(([c, n]) => `<div class="chip">${c}<span>${n}</span></div>`).join("") || `<span class="muted">해당 과목 없음</span>`;
+      };
+      renderChips("listMajor", "cntMajor", groups.major);
+      renderChips("listPrac", "cntPrac", groups.prac);
+      renderChips("listGen", "cntGen", groups.gen);
 
       // 관련학과 계산
       const targetCourses = new Set();
       for (const d of matchedDepts) {
-        const set = deptCourseSets[d];
-        if (set) set.forEach(c => targetCourses.add(c));
+        if (deptCourseSets[d]) for (const c of deptCourseSets[d]) targetCourses.add(c);
       }
-
-      const targetSetArr = [...matchedDepts];
-      const relRows = [];
-      for (const [otherDept, otherSet] of Object.entries(deptCourseSets)) {
-        if (targetSetArr.includes(otherDept)) continue;
-        const common = [];
-        for (const c of targetCourses) {
-          if (otherSet.has(c)) common.push(c);
-        }
-        if (common.length > 0) {
-          common.sort();
-          const unionCount = targetCourses.size + otherSet.size - common.length;
-          const sim = unionCount > 0 ? (common.length / unionCount).toFixed(3) : "0.000";
-          relRows.push({
-            dept: otherDept,
-            count: common.length,
-            sim,
-            example: common.slice(0, 5).join(", ")
-          });
+      const relList = [];
+      for (const [d, cset] of Object.entries(deptCourseSets)) {
+        if (matchedDepts.includes(d)) continue;
+        const common = [...targetCourses].filter(c => cset.has(c)).sort();
+        if (common.length) {
+          const unionSize = new Set([...targetCourses, ...cset]).size;
+          relList.push({ dept: d, cnt: common.length, sim: (common.length / unionSize).toFixed(3), ex: common.slice(0, 5).join(", ") });
         }
       }
-      relRows.sort((a, b) => b.count - a.count || Number(b.sim) - Number(a.sim));
+      relList.sort((a, b) => b.cnt - a.cnt || b.sim - a.sim);
+      document.getElementById("relBody").innerHTML = relList.slice(0, 10)
+        .map(x => `<tr><td>${x.dept}</td><td>${x.cnt}</td><td>${x.sim}</td><td class="muted">${x.ex}</td></tr>`).join("")
+        || `<tr><td colspan="4">겹치는 학과 없음</td></tr>`;
 
-      document.getElementById("relTableBody").innerHTML = relRows.slice(0, 10).length
-        ? relRows.slice(0, 10).map(x => `
-            <tr>
-              <td>${x.dept}</td>
-              <td>${x.count.toLocaleString()}</td>
-              <td>${x.sim}</td>
-              <td class="muted">${x.example}</td>
-            </tr>
-          `).join("")
-        : `<tr><td colspan="4">겹치는 과목이 있는 다른 학과가 없습니다.</td></tr>`;
+      const topJobs = Object.entries(jobCnt).sort((a, b) => b[1] - a[1]).slice(0, 15);
+      document.getElementById("jobBody").innerHTML = topJobs
+        .map(([j, n]) => `<tr><td>${j}</td><td>${n}</td></tr>`).join("")
+        || `<tr><td colspan="2">관련직업 데이터 없음</td></tr>`;
 
-      const topJobs = [...jobMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
-      document.getElementById("jobTableBody").innerHTML = topJobs.length
-        ? topJobs.map(([job, cnt]) => `<tr><td>${job}</td><td>${cnt.toLocaleString()}</td></tr>`).join("")
-        : `<tr><td colspan="2">관련직업 데이터가 없습니다.</td></tr>`;
-
-      const scopeLabel = rawKw ? `'${rawKw}'` : "전체 학과";
-      document.getElementById("metricsBox").innerHTML = `
-        <div class="metric"><div class="label">조회 범위</div><div class="value">${scopeLabel}</div></div>
-        <div class="metric"><div class="label">고유 학과명 수</div><div class="value">${matchedDepts.length.toLocaleString()}개</div></div>
-        <div class="metric"><div class="label">고유 교과목 수</div><div class="value">${courseMap.size.toLocaleString()}개</div></div>
-        <div class="metric"><div class="label">입학정원 합계</div><div class="value">${admitSum.toLocaleString()}명</div></div>
+      document.getElementById("statsBox").innerHTML = `
+        <div class="stat"><div class="k">매칭 학과명</div><div class="v">${matchedDepts.length.toLocaleString()}개</div></div>
+        <div class="stat"><div class="k">고유 교과목</div><div class="v">${Object.keys(courseCnt).length.toLocaleString()}개</div></div>
+        <div class="stat"><div class="k">연결 관련직업</div><div class="v">${Object.keys(jobCnt).length.toLocaleString()}개</div></div>
+        <div class="stat"><div class="k">입학정원 합계</div><div class="v">${admitSum.toLocaleString()}명</div></div>
       `;
 
-      drawChart(
-        "chartClusters",
-        "bar",
-        clusters.map(c => c.stem),
-        clusters.map(c => c.items.length),
-        "클러스터별 과목 수"
-      );
+      renderChart("chartCat", "bar", ["전공·핵심/이론/설계", "실습·캡스톤·현장", "기초·교양/기타"],
+        [groups.major.length, groups.prac.length, groups.gen.length], "고유 과목 수");
 
-      const topDur = [...durMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-      drawChart(
-        "chartDur",
-        "bar",
-        topDur.map(x => x[0]),
-        topDur.map(x => x[1]),
-        "수업연한별 행 수"
-      );
-
-      const topStatus = [...statusMap.entries()].sort((a, b) => b[1] - a[1]);
-      drawChart(
-        "chartStatus",
-        "pie",
-        topStatus.map(x => x[0]),
-        topStatus.map(x => x[1]),
-        "학과 상태 분포"
-      );
-
-      const topCourseChart = sortedCourses.slice(0, 8);
-      drawChart(
-        "chartTopCourses",
-        "bar",
-        topCourseChart.map(x => x[0]),
-        topCourseChart.map(x => x[1]),
-        "상위 교과목 등장 횟수"
-      );
-    }
-
-    async function tryLoadBundledCsv() {
-      const fileName = "한국대학교육협의회_대학별학과정보.csv";
-      const encodedUrl = "./" + encodeURIComponent(fileName);
-
-      try {
-        const res = await fetch(encodedUrl);
-        if (!res.ok) return;
-
-        document.getElementById("status").textContent =
-          "저장소 CSV(약 55MB) 불러오는 중... 잠시만 기다려 주세요.";
-
-        const buf = await res.arrayBuffer();
-        let text = "";
-        try {
-          text = new TextDecoder("utf-8", { fatal: true }).decode(buf);
-        } catch {
-          text = new TextDecoder("euc-kr").decode(buf);
-        }
-
-        Papa.parse(text, {
-          header: true,
-          skipEmptyLines: true,
-          complete: (parsed) => buildIndex(parsed.data)
-        });
-      } catch (err) {
-        // 저장소에 파일이 없으면 수동 업로드 대기
+      const designKw = ["설계","스튜디오","캐드","CAD","BIM","드로잉","모델링","디자인","계획"];
+      const engKw = ["구조","시공","법규","설비","재료","역학","안전","적산","현장"];
+      let dScore = 0, eScore = 0;
+      for (const [c, n] of Object.entries(courseCnt)) {
+        if (designKw.some(k => c.includes(k))) dScore += n;
+        if (engKw.some(k => c.includes(k))) eScore += n;
       }
-    }
+      renderChart("chartOri", "bar", ["설계·도구 성향", "이론·시공·실무 성향"], [dScore, eScore], "키워드 등장 합계");
 
-    tryLoadBundledCsv();
+      const topDur = Object.entries(durCnt).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      renderChart("chartDur", "bar", topDur.map(x => x[0]), topDur.map(x => x[1]), "행 수");
+
+      const stEntries = Object.entries(statusCnt).sort((a, b) => b[1] - a[1]);
+      renderChart("chartStatus", "pie", stEntries.map(x => x[0]), stEntries.map(x => x[1]), "학과 상태");
+    }
   </script>
 </body>
 </html>
